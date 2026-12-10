@@ -100,6 +100,62 @@ function authenticate(req, res, next) {
   }
 }
 
+app.post("/api/auth/setup", async (req, res) => {
+  const { email, password, setupKey } = req.body;
+
+  if (!process.env.ADMIN_SETUP_KEY ||
+      setupKey !== process.env.ADMIN_SETUP_KEY) {
+    return res.status(403).json({
+      error: "Clé de configuration invalide"
+    });
+  }
+
+  if (!email || !password || password.length < 12) {
+    return res.status(400).json({
+      error: "Email obligatoire et mot de passe de 12 caractères minimum"
+    });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(742196)");
+
+    const existing = await client.query(
+      "SELECT id FROM admins LIMIT 1"
+    );
+
+    if (existing.rows.length > 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "Un administrateur existe déjà"
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await client.query(
+      "INSERT INTO admins (email, password_hash, role) VALUES ($1, $2, $3)",
+      [email.toLowerCase().trim(), passwordHash, "admin"]
+    );
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      message: "Premier administrateur créé"
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Erreur création administrateur:", error.message);
+    res.status(500).json({
+      error: "Erreur lors de la création"
+    });
+  } finally {
+    client.release();
+  }
+});
+
 app.post("/api/auth/login", async (req, res) => {
   try {
     if (!SECRET) {
