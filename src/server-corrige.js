@@ -61,51 +61,7 @@ async function initializeDatabase() {
 
   console.log("Base de données Galerie CIA initialisée.");
 }
-app.get("/admin-setup", (req, res) => {
-  res.send(`
-    <!DOCTYPE html>
-    <html lang="fr">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Administration Galerie CIA</title>
-    </head>
-    <body>
-      <h2>Créer le premier administrateur</h2>
-      <form id="setupForm">
-        <p><input type="email" id="email" value="lecollectifinternationaldesart@gmail.com" required></p>
-        <p><input type="password" id="password" placeholder="Mot de passe (12 caractères minimum)" minlength="12" required></p>
-        <p><input type="password" id="setupKey" placeholder="Clé de configuration" required></p>
-        <button type="submit">Créer le compte</button>
-      </form>
-      <p id="result"></p>
-      <script>
-        document.getElementById("setupForm").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const result = document.getElementById("result");
-          result.textContent = "Création en cours...";
-          try {
-            const response = await fetch("/api/auth/setup", {
-              method: "POST",
-              headers: {"Content-Type": "application/json"},
-              body: JSON.stringify({
-                email: document.getElementById("email").value,
-                password: document.getElementById("password").value,
-                setupKey: document.getElementById("setupKey").value
-              })
-            });
-            const data = await response.json();
-            result.textContent = data.message || data.error || "Réponse reçue";
-            if (response.ok) e.target.reset();
-          } catch {
-            result.textContent = "Erreur de connexion au serveur.";
-          }
-        });
-      </script>
-    </body>
-    </html>
-  `);
-});
+
 app.get("/", (req, res) => {
   res.send("Serveur Galerie CIA opérationnel");
 });
@@ -144,61 +100,7 @@ function authenticate(req, res, next) {
   }
 }
 
-app.post("/api/auth/setup", async (req, res) => {
-  const { email, password, setupKey } = req.body;
 
-  if (!process.env.ADMIN_SETUP_KEY ||
-      setupKey !== process.env.ADMIN_SETUP_KEY) {
-    return res.status(403).json({
-      error: "Clé de configuration invalide"
-    });
-  }
-
-  if (!email || !password || password.length < 12) {
-    return res.status(400).json({
-      error: "Email obligatoire et mot de passe de 12 caractères minimum"
-    });
-  }
-
-  const client = await pool.connect();
-
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(742196)");
-
-    const existing = await client.query(
-      "SELECT id FROM admins LIMIT 1"
-    );
-
-    if (existing.rows.length > 0) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({
-        error: "Un administrateur existe déjà"
-      });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    await client.query(
-      "INSERT INTO admins (email, password_hash, role) VALUES ($1, $2, $3)",
-      [email.toLowerCase().trim(), passwordHash, "admin"]
-    );
-
-    await client.query("COMMIT");
-
-    res.status(201).json({
-      message: "Premier administrateur créé"
-    });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Erreur création administrateur:", error.message);
-    res.status(500).json({
-      error: "Erreur lors de la création"
-    });
-  } finally {
-    client.release();
-  }
-});
 
 app.post("/api/auth/login", async (req, res) => {
   try {
