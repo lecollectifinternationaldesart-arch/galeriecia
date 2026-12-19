@@ -280,6 +280,14 @@ app.get("/admin", (req, res) => {
       <section id="dashboard" hidden>
         <h2>Tableau de bord</h2>
         <h3>Gestion des artistes</h3>
+        <form id="artistForm">
+  <p><input id="artistName" placeholder="Nom de l'artiste" required></p>
+  <p><input id="artistCountry" placeholder="Pays"></p>
+  <p><textarea id="artistBio" placeholder="Biographie"></textarea></p>
+  <p><input id="artistPhoto" placeholder="Lien du portrait"></p>
+  <button type="submit">Enregistrer l'artiste</button>
+</form>
+<p id="artistMessage"></p>
         <div id="artists">Chargement...</div>
         <button id="logout">Se déconnecter</button>
       </section>
@@ -288,7 +296,40 @@ app.get("/admin", (req, res) => {
         const form = document.getElementById("loginForm");
         const result = document.getElementById("result");
         const dashboard = document.getElementById("dashboard");
+document.getElementById("artistForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
 
+  const token = sessionStorage.getItem("galerieCIA_token");
+  const message = document.getElementById("artistMessage");
+
+  try {
+    const response = await fetch("/api/admin/artists", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        name: document.getElementById("artistName").value,
+        country: document.getElementById("artistCountry").value,
+        biography: document.getElementById("artistBio").value,
+        photo: document.getElementById("artistPhoto").value
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      message.textContent = "Artiste enregistré avec succès !";
+      document.getElementById("artistForm").reset();
+      await loadArtists(token);
+    } else {
+      message.textContent = data.error || "Erreur d'enregistrement.";
+    }
+  } catch {
+    message.textContent = "Erreur de connexion au serveur.";
+  }
+});
         async function loadArtists(token) {
           const response = await fetch("/api/admin/artists", {
             headers: { "Authorization": "Bearer " + token }
