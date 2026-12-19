@@ -264,27 +264,66 @@ app.get("/admin", (req, res) => {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Connexion Admin - Galerie CIA</title>
+      <title>Administration Galerie CIA</title>
     </head>
     <body>
       <h2>Administration Galerie CIA</h2>
+
       <form id="loginForm">
         <p><input type="email" id="email" placeholder="Adresse email" required></p>
         <p><input type="password" id="password" placeholder="Mot de passe" required></p>
         <button type="submit">Se connecter</button>
       </form>
+
       <p id="result"></p>
 
+      <section id="dashboard" hidden>
+        <h2>Tableau de bord</h2>
+        <h3>Gestion des artistes</h3>
+        <div id="artists">Chargement...</div>
+        <button id="logout">Se déconnecter</button>
+      </section>
+
       <script>
-        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        const form = document.getElementById("loginForm");
+        const result = document.getElementById("result");
+        const dashboard = document.getElementById("dashboard");
+
+        async function loadArtists(token) {
+          const response = await fetch("/api/admin/artists", {
+            headers: { "Authorization": "Bearer " + token }
+          });
+
+          if (!response.ok) {
+            document.getElementById("artists").textContent =
+              "Impossible de charger les artistes.";
+            return;
+          }
+
+          const artists = await response.json();
+          const area = document.getElementById("artists");
+          area.innerHTML = "";
+
+          if (artists.length === 0) {
+            area.textContent = "Aucun artiste enregistré pour le moment.";
+            return;
+          }
+
+          artists.forEach(artist => {
+            const item = document.createElement("pre");
+            item.textContent = JSON.stringify(artist, null, 2);
+            area.appendChild(item);
+          });
+        }
+
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const result = document.getElementById("result");
           result.textContent = "Connexion en cours...";
 
           try {
             const response = await fetch("/api/auth/login", {
               method: "POST",
-              headers: {"Content-Type": "application/json"},
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 email: document.getElementById("email").value,
                 password: document.getElementById("password").value
@@ -295,13 +334,21 @@ app.get("/admin", (req, res) => {
 
             if (response.ok && data.token) {
               sessionStorage.setItem("galerieCIA_token", data.token);
-              result.textContent = "Connexion réussie !";
+              form.hidden = true;
+              result.textContent = "";
+              dashboard.hidden = false;
+              await loadArtists(data.token);
             } else {
               result.textContent = data.error || "Identifiants incorrects.";
             }
           } catch {
             result.textContent = "Erreur de connexion au serveur.";
           }
+        });
+
+        document.getElementById("logout").addEventListener("click", () => {
+          sessionStorage.removeItem("galerieCIA_token");
+          location.reload();
         });
       </script>
     </body>
