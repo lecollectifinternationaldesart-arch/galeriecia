@@ -355,3 +355,54 @@ async function startServer() {
 }
 
 startServer();
+app.get("/admin", (req, res) => {
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="fr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Connexion Admin - Galerie CIA</title>
+    </head>
+    <body>
+      <h2>Administration Galerie CIA</h2>
+      <form id="loginForm">
+        <p><input type="email" id="email" placeholder="Adresse email" required></p>
+        <p><input type="password" id="password" placeholder="Mot de passe" required></p>
+        <button type="submit">Se connecter</button>
+      </form>
+      <p id="result"></p>
+
+      <script>
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const result = document.getElementById("result");
+          result.textContent = "Connexion en cours...";
+
+          try {
+            const response = await fetch("/api/auth/login", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+              })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.token) {
+              sessionStorage.setItem("galerieCIA_token", data.token);
+              result.textContent = "Connexion réussie !";
+            } else {
+              result.textContent = data.error || "Identifiants incorrects.";
+            }
+          } catch {
+            result.textContent = "Erreur de connexion au serveur.";
+          }
+        });
+      </script>
+    </body>
+    </html>
+  `);
+});
