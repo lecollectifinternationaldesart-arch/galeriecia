@@ -55,21 +55,55 @@ img[alt*="La vie tient"]{display:block;max-width:100%;}\n</style><style>
 </script>
 
 <script>
-(()=>{
- const STORE='ciaArtistProfiles_v1'; const form=document.getElementById('ciaArtistForm'); if(!form)return;
- const list=document.getElementById('ciaArtistAdminList'), pub=document.getElementById('ciaPublicArtistProfiles');
- let photoData='';
- const get=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){return []}};
- const esc=x=>String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function reset(){form.reset();form.editId.value='';photoData='';form.visible.checked=true;}
- function render(){const artists=get();list.innerHTML=artists.length?artists.map(a=>`<article style="display:flex;gap:14px;align-items:flex-start;border:1px solid #cde1f1;padding:12px;border-radius:12px;margin:10px 0;flex-wrap:wrap">${a.photo?`<img src="${a.photo}" alt="Portrait de ${esc(a.name)}" style="width:90px;height:90px;object-fit:cover;border-radius:10px">`:''}<div style="flex:1;min-width:180px"><strong>${esc(a.name)}</strong> · ${esc(a.country)}<p>${esc(a.medium)}</p><p>${esc(a.bio)}</p><small>Œuvres : ${esc(a.works||'—')} | ${a.visible?'Publié':'Non publié'}</small></div><div><button type="button" data-edit="${a.id}">Modifier</button> <button type="button" data-del="${a.id}">Supprimer</button></div></article>`).join(''):'<p>Aucun profil enregistré.</p>';
- pub.innerHTML=artists.filter(a=>a.visible).map(a=>`<article class="card artist-card">${a.photo?`<img src="${a.photo}" alt="Portrait de ${esc(a.name)}" style="width:100%;max-height:300px;object-fit:cover;border-radius:12px">`:''}<h3>${esc(a.name)}</h3><p><strong>${esc(a.country)}</strong> · ${esc(a.medium)}</p><p>${esc(a.bio)}</p>${a.works?`<p><strong>Œuvres associées :</strong> ${esc(a.works)}</p>`:''}</article>`).join('');
- list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{let a=artists.find(x=>x.id===b.dataset.edit);if(!a)return;form.editId.value=a.id;form.name.value=a.name;form.country.value=a.country||'';form.medium.value=a.medium||'';form.bio.value=a.bio||'';form.works.value=a.works||'';form.visible.checked=!!a.visible;photoData=a.photo||'';form.scrollIntoView({behavior:'smooth',block:'center'});});
- list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer ce profil artiste ?')){localStorage.setItem(STORE,JSON.stringify(artists.filter(a=>a.id!==b.dataset.del)));render();}});
- }
- form.photo.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>2*1024*1024){alert('Photo trop volumineuse (maximum 2 Mo dans cette version locale).');e.target.value='';return;}const r=new FileReader();r.onload=()=>photoData=r.result;r.readAsDataURL(f);});
- form.addEventListener('submit',e=>{e.preventDefault();const artists=get();const id=form.editId.value||('artist_'+Date.now());const old=artists.find(a=>a.id===id);const record={id,name:form.name.value.trim(),country:form.country.value.trim(),medium:form.medium.value.trim(),bio:form.bio.value.trim(),works:form.works.value.trim(),visible:form.visible.checked,photo:photoData||old?.photo||''};const updated=old?artists.map(a=>a.id===id?record:a):[...artists,record];try{localStorage.setItem(STORE,JSON.stringify(updated));reset();render();alert('Fiche artiste enregistrée.');}catch(err){alert('Stockage local saturé : réduisez la taille des portraits. Une synchronisation serveur permettra un stockage plus adapté.');}});
- document.getElementById('ciaArtistCancel').onclick=reset;render();
+(async () => {
+  const pub = document.getElementById("ciaPublicArtistProfiles");
+  if (!pub) return;
+
+  const esc = value => String(value || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+  pub.innerHTML = "<p>Chargement des artistes...</p>";
+
+  try {
+    const response = await fetch("https://galeriecia.onrender.com/api/artists");
+
+    if (!response.ok) {
+      throw new Error("Chargement impossible");
+    }
+
+    const artists = await response.json();
+
+    if (!artists.length) {
+      pub.innerHTML = "<p>Aucun artiste publié pour le moment.</p>";
+      return;
+    }
+
+    pub.innerHTML = artists.map(item => {
+      const a = item.data || {};
+
+      return `
+        <article class="card artist-card">
+          ${a.photo ? `
+            <img src="${esc(a.photo)}"
+              alt="Portrait de ${esc(a.name)}"
+              style="width:100%;max-height:300px;object-fit:cover;border-radius:12px">
+          ` : ""}
+
+          <h3>${esc(a.name)}</h3>
+          <p><strong>${esc(a.country)}</strong></p>
+          <p>${esc(a.biography)}</p>
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    pub.innerHTML = "<p>Les profils des artistes sont momentanément indisponibles.</p>";
+  }
 })();
 </script>
 </body></html>
