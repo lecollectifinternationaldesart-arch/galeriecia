@@ -61,7 +61,51 @@ async function initializeDatabase() {
 
   console.log("Base de données Galerie CIA initialisée.");
 }
-
+app.get("/admin-setup", (req, res) => {
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="fr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Administration Galerie CIA</title>
+    </head>
+    <body>
+      <h2>Créer le premier administrateur</h2>
+      <form id="setupForm">
+        <p><input type="email" id="email" value="lecollectifinternationaldesart@gmail.com" required></p>
+        <p><input type="password" id="password" placeholder="Mot de passe (12 caractères minimum)" minlength="12" required></p>
+        <p><input type="password" id="setupKey" placeholder="Clé de configuration" required></p>
+        <button type="submit">Créer le compte</button>
+      </form>
+      <p id="result"></p>
+      <script>
+        document.getElementById("setupForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const result = document.getElementById("result");
+          result.textContent = "Création en cours...";
+          try {
+            const response = await fetch("/api/auth/setup", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value,
+                setupKey: document.getElementById("setupKey").value
+              })
+            });
+            const data = await response.json();
+            result.textContent = data.message || data.error || "Réponse reçue";
+            if (response.ok) e.target.reset();
+          } catch {
+            result.textContent = "Erreur de connexion au serveur.";
+          }
+        });
+      </script>
+    </body>
+    </html>
+  `);
+});
 app.get("/", (req, res) => {
   res.send("Serveur Galerie CIA opérationnel");
 });
