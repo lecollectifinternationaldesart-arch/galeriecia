@@ -396,12 +396,81 @@ document.getElementById("artistForm").addEventListener("submit", async (e) => {
             area.textContent = "Aucun artiste enregistré pour le moment.";
             return;
           }
+artists.forEach(artist => {
+  const item = document.createElement("div");
 
-          artists.forEach(artist => {
-            const item = document.createElement("pre");
-            item.textContent = JSON.stringify(artist, null, 2);
-            area.appendChild(item);
-          });
+  const name = document.createElement("h4");
+  name.textContent = artist.data.name || "Artiste sans nom";
+
+  const country = document.createElement("p");
+  country.textContent = artist.data.country || "";
+
+  const edit = document.createElement("button");
+  edit.textContent = "Modifier";
+
+  edit.onclick = async () => {
+    const newName = prompt("Nom de l'artiste :", artist.data.name || "");
+    if (newName === null) return;
+
+    const newCountry = prompt("Pays :", artist.data.country || "");
+    if (newCountry === null) return;
+
+    const newBio = prompt("Biographie :", artist.data.biography || "");
+    if (newBio === null) return;
+
+    const newPhoto = prompt("Lien du portrait :", artist.data.photo || "");
+    if (newPhoto === null) return;
+
+    const response = await fetch("/api/admin/artists/" + artist.id, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        name: newName,
+        country: newCountry,
+        biography: newBio,
+        photo: newPhoto
+      })
+    });
+
+    if (response.ok) {
+      alert("Artiste modifié !");
+      await loadArtists(token);
+    } else {
+      alert("Erreur lors de la modification.");
+    }
+  };
+
+  const remove = document.createElement("button");
+  remove.textContent = "Supprimer";
+
+  remove.onclick = async () => {
+    if (!confirm("Confirmer la suppression de cet artiste ?")) return;
+
+    const response = await fetch("/api/admin/artists/" + artist.id, {
+      method: "DELETE",
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    if (response.ok) {
+      alert("Artiste supprimé !");
+      await loadArtists(token);
+    } else {
+      alert("Erreur lors de la suppression.");
+    }
+  };
+
+  item.appendChild(name);
+  item.appendChild(country);
+  item.appendChild(edit);
+  item.appendChild(remove);
+  area.appendChild(item);
+});
+  
         }
 
         form.addEventListener("submit", async (e) => {
