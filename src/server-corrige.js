@@ -335,6 +335,40 @@ app.get("/admin", (req, res) => {
   <button type="submit">Enregistrer l'artiste</button>
 </form>
 <p id="artistMessage"></p>
+<h3>Gestion des œuvres</h3>
+
+<form id="artworkForm">
+  <p><input id="artworkTitle" placeholder="Titre de l'œuvre" required></p>
+  <p><input id="artworkArtist" placeholder="Nom de l'artiste" required></p>
+  <p><input id="artworkTechnique" placeholder="Technique"></p>
+  <p><input id="artworkDimensions" placeholder="Dimensions"></p>
+  <p><input id="artworkPrice" type="number" placeholder="Prix en FCFA"></p>
+  <p><input id="artworkYear" type="number" placeholder="Année"></p>
+  <p><input id="artworkPhoto" placeholder="Lien de la photo de l'œuvre"></p>
+  <p><textarea id="artworkDescription" placeholder="Description de l'œuvre"></textarea></p>
+  <button type="submit">Enregistrer l'œuvre</button>
+</form>
+
+<p id="artworkMessage"></p>
+<div id="artworks">Les œuvres apparaîtront ici.</div>
+<h3>Gestion des œuvres</h3>
+
+<form id="artworkForm">
+  <p><input id="artworkTitle" placeholder="Titre de l'œuvre" required></p>
+  <p><input id="artworkArtist" placeholder="Nom de l'artiste" required></p>
+  <p><input id="artworkTechnique" placeholder="Technique"></p>
+  <p><input id="artworkDimensions" placeholder="Dimensions"></p>
+  <p><input id="artworkPrice" type="number" placeholder="Prix en FCFA"></p>
+  <p><input id="artworkYear" type="number" placeholder="Année"></p>
+  <p><input id="artworkPhoto" placeholder="Lien de la photo de l'œuvre"></p>
+  <p><textarea id="artworkDescription" placeholder="Description de l'œuvre"></textarea></p>
+
+  <button type="submit">Enregistrer l'œuvre</button>
+</form>
+
+<p id="artworkMessage"></p>
+<div id="artworks">Les œuvres apparaîtront ici.</div>
+
         <div id="artists">Chargement...</div>
         <button id="logout">Se déconnecter</button>
       </section>
@@ -343,6 +377,45 @@ app.get("/admin", (req, res) => {
         const form = document.getElementById("loginForm");
         const result = document.getElementById("result");
         const dashboard = document.getElementById("dashboard");
+document.getElementById("artworkForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const token = sessionStorage.getItem("galerieCIA_token");
+  const message = document.getElementById("artworkMessage");
+
+  try {
+    const response = await fetch("/api/admin/artworks", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        title: document.getElementById("artworkTitle").value,
+        artist: document.getElementById("artworkArtist").value,
+        technique: document.getElementById("artworkTechnique").value,
+        dimensions: document.getElementById("artworkDimensions").value,
+        price: document.getElementById("artworkPrice").value,
+        year: document.getElementById("artworkYear").value,
+        photo: document.getElementById("artworkPhoto").value,
+        description: document.getElementById("artworkDescription").value
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      message.textContent = "Œuvre enregistrée avec succès !";
+      document.getElementById("artworkForm").reset();
+      await loadArtworks(token);
+    } else {
+      message.textContent = data.error || "Erreur d'enregistrement.";
+    }
+  } catch (error) {
+    message.textContent = "Erreur de connexion au serveur.";
+  }
+});
+
 document.getElementById("artistForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -472,7 +545,142 @@ artists.forEach(artist => {
 });
   
         }
+async function loadArtworks(token) {
+  const response = await fetch("/api/admin/artworks", {
+    headers: { "Authorization": "Bearer " + token }
+  });
 
+  const area = document.getElementById("artworks");
+
+  if (!response.ok) {
+    area.textContent = "Impossible de charger les œuvres.";
+    return;
+  }
+
+  const artworks = await response.json();
+  area.innerHTML = "";
+
+  if (artworks.length === 0) {
+    area.textContent = "Aucune œuvre enregistrée pour le moment.";
+    return;
+  }
+
+  artworks.forEach(artwork => {
+    const info = artwork.data || {};
+    const item = document.createElement("div");
+
+    const title = document.createElement("h4");
+    title.textContent = info.title || "Œuvre sans titre";
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Artiste : " + (info.artist || "") +
+      " | Technique : " + (info.technique || "") +
+      " | Dimensions : " + (info.dimensions || "") +
+      " | Prix : " + (info.price || "") + " FCFA" +
+      " | Année : " + (info.year || "");
+
+    const description = document.createElement("p");
+    description.textContent = info.description || "";
+
+    item.appendChild(title);
+    item.appendChild(details);
+    item.appendChild(description);
+
+    if (info.photo) {
+      const photo = document.createElement("img");
+      photo.src = info.photo;
+      photo.alt = info.title || "Photo de l'œuvre";
+      photo.style.maxWidth = "200px";
+      item.appendChild(photo);
+    }
+
+    const edit = document.createElement("button");
+    edit.textContent = "Modifier";
+
+    edit.onclick = async () => {
+      const newTitle = prompt("Titre :", info.title || "");
+      if (newTitle === null) return;
+
+      const newArtist = prompt("Artiste :", info.artist || "");
+      if (newArtist === null) return;
+
+      const newTechnique = prompt("Technique :", info.technique || "");
+      if (newTechnique === null) return;
+
+      const newDimensions = prompt("Dimensions :", info.dimensions || "");
+      if (newDimensions === null) return;
+
+      const newPrice = prompt("Prix en FCFA :", info.price || "");
+      if (newPrice === null) return;
+
+      const newYear = prompt("Année :", info.year || "");
+      if (newYear === null) return;
+
+      const newPhoto = prompt("Lien de la photo :", info.photo || "");
+      if (newPhoto === null) return;
+
+      const newDescription = prompt("Description :", info.description || "");
+      if (newDescription === null) return;
+
+      const updateResponse = await fetch(
+        "/api/admin/artworks/" + artwork.id,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({
+            title: newTitle,
+            artist: newArtist,
+            technique: newTechnique,
+            dimensions: newDimensions,
+            price: newPrice,
+            year: newYear,
+            photo: newPhoto,
+            description: newDescription
+          })
+        }
+      );
+
+      if (updateResponse.ok) {
+        alert("Œuvre modifiée !");
+        await loadArtworks(token);
+      } else {
+        alert("Erreur lors de la modification.");
+      }
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "Supprimer";
+
+    remove.onclick = async () => {
+      if (!confirm("Confirmer la suppression de cette œuvre ?")) return;
+
+      const deleteResponse = await fetch(
+        "/api/admin/artworks/" + artwork.id,
+        {
+          method: "DELETE",
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        }
+      );
+
+      if (deleteResponse.ok) {
+        alert("Œuvre supprimée !");
+        await loadArtworks(token);
+      } else {
+        alert("Erreur lors de la suppression.");
+      }
+    };
+
+    item.appendChild(edit);
+    item.appendChild(remove);
+    area.appendChild(item);
+  });
+}
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
           result.textContent = "Connexion en cours...";
@@ -495,6 +703,7 @@ artists.forEach(artist => {
               result.textContent = "";
               dashboard.hidden = false;
               await loadArtists(data.token);
+await loadArtworks(data.token);
             } else {
               result.textContent = data.error || "Identifiants incorrects.";
             }
