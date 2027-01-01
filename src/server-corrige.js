@@ -580,9 +580,9 @@ function connectCollectionForm(formId, collection, fields, messageId, loader) {
     const token = sessionStorage.getItem("galerieCIA_token");
     const data = {};
 
-    fields.forEach(field => {
-      data[field] = document.getElementById(field).value;
-    });
+    fields.forEach(([key, inputId]) => {
+  data[key] = document.getElementById(inputId).value.trim();
+});
 
     const message = document.getElementById(messageId);
 
@@ -609,21 +609,7 @@ function connectCollectionForm(formId, collection, fields, messageId, loader) {
   });
 }
 
-connectCollectionForm(
-  "exhibitionForm",
-  "exhibitions",
-  ["exhibitionTitle", "exhibitionDate", "exhibitionPlace", "exhibitionImage", "exhibitionDescription"],
-  "exhibitionMessage",
-  loadExhibitions
-);
 
-connectCollectionForm(
-  "newsForm",
-  "news",
-  ["newsTitle", "newsDate", "newsImage", "newsDescription"],
-  "newsMessage",
-  loadNews
-);
 
 document.getElementById("artworkForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -663,7 +649,32 @@ document.getElementById("artworkForm").addEventListener("submit", async (e) => {
     message.textContent = "Erreur de connexion au serveur.";
   }
 });
+connectCollectionForm(
+  "exhibitionForm",
+  "exhibitions",
+  [
+    ["title", "exhibitionTitle"],
+    ["date", "exhibitionDate"],
+    ["place", "exhibitionPlace"],
+    ["image", "exhibitionImage"],
+    ["description", "exhibitionDescription"]
+  ],
+  "exhibitionMessage",
+  loadExhibitions
+);
 
+connectCollectionForm(
+  "newsForm",
+  "news",
+  [
+    ["title", "newsTitle"],
+    ["date", "newsDate"],
+    ["image", "newsImage"],
+    ["description", "newsDescription"]
+  ],
+  "newsMessage",
+  loadNews
+);
 document.getElementById("artistForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
