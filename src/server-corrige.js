@@ -297,7 +297,7 @@ async function startServer() {
     app.listen(PORT, () => {
       console.log(`Galerie CIA server running on port ${PORT}`);
     });
-  } catch (error) {
+  } catch  {
     console.error("Erreur initialisation base de données:", error.message);
     process.exit(1);
   }
@@ -388,59 +388,243 @@ h3 {
 
       <p id="result"></p>
 
-      <section id="dashboard" hidden>
-        <h2>Tableau de bord</h2>
-        <h3>Gestion des artistes</h3>
-        <form id="artistForm">
-  <p><input id="artistName" placeholder="Nom de l'artiste" required></p>
-  <p><input id="artistCountry" placeholder="Pays"></p>
-  <p><textarea id="artistBio" placeholder="Biographie"></textarea></p>
-  <p><input id="artistPhoto" placeholder="Lien du portrait"></p>
-  <button type="submit">Enregistrer l'artiste</button>
-</form>
-<p id="artistMessage"></p>
-<h3>Gestion des œuvres</h3>
+      
+<section id="dashboard" hidden>
+  <h2>Tableau de bord</h2>
 
-<form id="artworkForm">
-  <p><input id="artworkTitle" placeholder="Titre de l'œuvre" required></p>
-  <p><input id="artworkArtist" placeholder="Nom de l'artiste" required></p>
-  <p><input id="artworkTechnique" placeholder="Technique"></p>
-  <p><input id="artworkDimensions" placeholder="Dimensions"></p>
-  <p><input id="artworkPrice" type="number" placeholder="Prix en FCFA"></p>
-  <p><input id="artworkYear" type="number" placeholder="Année"></p>
-  <p><input id="artworkPhoto" placeholder="Lien de la photo de l'œuvre"></p>
-  <p><textarea id="artworkDescription" placeholder="Description de l'œuvre"></textarea></p>
-  <button type="submit">Enregistrer l'œuvre</button>
-</form>
+  <h3>Gestion des artistes</h3>
+  <form id="artistForm">
+    <p><input id="artistName" placeholder="Nom de l'artiste" required></p>
+    <p><input id="artistCountry" placeholder="Pays"></p>
+    <p><textarea id="artistBio" placeholder="Biographie"></textarea></p>
+    <p><input id="artistPhoto" placeholder="Lien du portrait"></p>
+    <button type="submit">Enregistrer l'artiste</button>
+  </form>
+  <p id="artistMessage"></p>
+  <div id="artists">Chargement...</div>
 
-<p id="artworkMessage"></p>
-<div id="artworks">Les œuvres apparaîtront ici.</div>
-<h3>Gestion des œuvres</h3>
+  <h3>Gestion des œuvres</h3>
+  <form id="artworkForm">
+    <p><input id="artworkTitle" placeholder="Titre de l'œuvre" required></p>
+    <p><input id="artworkArtist" placeholder="Nom de l'artiste" required></p>
+    <p><input id="artworkTechnique" placeholder="Technique"></p>
+    <p><input id="artworkDimensions" placeholder="Dimensions"></p>
+    <p><input id="artworkPrice" type="number" placeholder="Prix en FCFA"></p>
+    <p><input id="artworkYear" type="number" placeholder="Année"></p>
+    <p><input id="artworkPhoto" placeholder="Lien de la photo de l'œuvre"></p>
+    <p><textarea id="artworkDescription" placeholder="Description de l'œuvre"></textarea></p>
+    <button type="submit">Enregistrer l'œuvre</button>
+  </form>
+  <p id="artworkMessage"></p>
+  <div id="artworks">Les œuvres apparaîtront ici.</div>
 
-<form id="artworkForm">
-  <p><input id="artworkTitle" placeholder="Titre de l'œuvre" required></p>
-  <p><input id="artworkArtist" placeholder="Nom de l'artiste" required></p>
-  <p><input id="artworkTechnique" placeholder="Technique"></p>
-  <p><input id="artworkDimensions" placeholder="Dimensions"></p>
-  <p><input id="artworkPrice" type="number" placeholder="Prix en FCFA"></p>
-  <p><input id="artworkYear" type="number" placeholder="Année"></p>
-  <p><input id="artworkPhoto" placeholder="Lien de la photo de l'œuvre"></p>
-  <p><textarea id="artworkDescription" placeholder="Description de l'œuvre"></textarea></p>
+  <h3>Gestion des expositions</h3>
+  <form id="exhibitionForm">
+    <p><input id="exhibitionTitle" placeholder="Titre de l'exposition" required></p>
+    <p><input id="exhibitionDate" placeholder="Date"></p>
+    <p><input id="exhibitionPlace" placeholder="Lieu"></p>
+    <p><input id="exhibitionImage" placeholder="Lien de l'affiche"></p>
+    <p><textarea id="exhibitionDescription" placeholder="Description"></textarea></p>
+    <button type="submit">Enregistrer l'exposition</button>
+  </form>
+  <p id="exhibitionMessage"></p>
+  <div id="exhibitions"></div>
 
-  <button type="submit">Enregistrer l'œuvre</button>
-</form>
+  <h3>Gestion des actualités</h3>
+  <form id="newsForm">
+    <p><input id="newsTitle" placeholder="Titre de l'actualité" required></p>
+    <p><input id="newsDate" placeholder="Date"></p>
+    <p><input id="newsImage" placeholder="Lien de la photo"></p>
+    <p><textarea id="newsDescription" placeholder="Contenu de l'actualité"></textarea></p>
+    <button type="submit">Publier l'actualité</button>
+  </form>
+  <p id="newsMessage"></p>
+  <div id="news"></div>
 
-<p id="artworkMessage"></p>
-<div id="artworks">Les œuvres apparaîtront ici.</div>
+  <h3>Messages reçus</h3>
+  <div id="messages">Chargement des messages...</div>
 
-        <div id="artists">Chargement...</div>
-        <button id="logout">Se déconnecter</button>
-      </section>
+  <button id="logout">Se déconnecter</button>
+</section>
+
 
       <script>
         const form = document.getElementById("loginForm");
         const result = document.getElementById("result");
         const dashboard = document.getElementById("dashboard");
+        
+// ===== GESTION DES EXPOSITIONS, ACTUALITÉS ET MESSAGES =====
+
+async function loadCollection(collection, areaId, token) {
+  const area = document.getElementById(areaId);
+  if (!area) return;
+
+  try {
+    const response = await fetch("/api/admin/" + collection, {
+      headers: { "Authorization": "Bearer " + token }
+    });
+
+    if (!response.ok) {
+      area.textContent = "Impossible de charger les données.";
+      return;
+    }
+
+    const records = await response.json();
+    area.innerHTML = "";
+
+    if (!records.length) {
+      area.textContent = "Aucun élément enregistré.";
+      return;
+    }
+
+    records.forEach(record => {
+      const data = record.data || {};
+      const item = document.createElement("div");
+      const title = document.createElement("h4");
+      title.textContent = data.title || data.name || "Sans titre";
+
+      const description = document.createElement("p");
+      description.textContent =
+        data.description || data.message || "";
+
+      const edit = document.createElement("button");
+      edit.textContent = "Modifier";
+
+      edit.onclick = async () => {
+        const updated = {};
+
+        for (const field of Object.keys(data)) {
+          const value = prompt(
+            "Modifier " + field + " :",
+            data[field] ?? ""
+          );
+
+          if (value === null) return;
+          updated[field] = value;
+        }
+
+        const result = await fetch(
+          "/api/admin/" + collection + "/" + record.id,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify(updated)
+          }
+        );
+
+        if (result.ok) {
+          alert("Modification enregistrée !");
+          await loadCollection(collection, areaId, token);
+        } else {
+          alert("Erreur de modification.");
+        }
+      };
+
+      const remove = document.createElement("button");
+      remove.textContent = "Supprimer";
+
+      remove.onclick = async () => {
+        if (!confirm("Confirmer la suppression ?")) return;
+
+        const result = await fetch(
+          "/api/admin/" + collection + "/" + record.id,
+          {
+            method: "DELETE",
+            headers: {
+              "Authorization": "Bearer " + token
+            }
+          }
+        );
+
+        if (result.ok) {
+          alert("Suppression effectuée !");
+          await loadCollection(collection, areaId, token);
+        } else {
+          alert("Erreur de suppression.");
+        }
+      };
+
+      item.appendChild(title);
+      item.appendChild(description);
+      item.appendChild(edit);
+      item.appendChild(remove);
+      area.appendChild(item);
+    });
+  } catch (error) {
+    area.textContent = "Erreur de connexion.";
+  }
+}
+
+async function loadExhibitions(token) {
+  await loadCollection("exhibitions", "exhibitions", token);
+}
+
+async function loadNews(token) {
+  await loadCollection("news", "news", token);
+}
+
+async function loadMessages(token) {
+  await loadCollection("messages", "messages", token);
+}
+
+function connectCollectionForm(formId, collection, fields, messageId, loader) {
+  const formElement = document.getElementById(formId);
+  if (!formElement) return;
+
+  formElement.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const token = sessionStorage.getItem("galerieCIA_token");
+    const data = {};
+
+    fields.forEach(field => {
+      data[field] = document.getElementById(field).value;
+    });
+
+    const message = document.getElementById(messageId);
+
+    try {
+      const response = await fetch("/api/admin/" + collection, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(data)
+      });
+
+      if (response.ok) {
+        message.textContent = "Enregistrement réussi !";
+        formElement.reset();
+        await loader(token);
+      } else {
+        message.textContent = "Erreur d'enregistrement.";
+      }
+    } catch {
+      message.textContent = "Erreur de connexion au serveur.";
+    }
+  });
+}
+
+connectCollectionForm(
+  "exhibitionForm",
+  "exhibitions",
+  ["exhibitionTitle", "exhibitionDate", "exhibitionPlace", "exhibitionImage", "exhibitionDescription"],
+  "exhibitionMessage",
+  loadExhibitions
+);
+
+connectCollectionForm(
+  "newsForm",
+  "news",
+  ["newsTitle", "newsDate", "newsImage", "newsDescription"],
+  "newsMessage",
+  loadNews
+);
+
 document.getElementById("artworkForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -768,6 +952,9 @@ async function loadArtworks(token) {
               dashboard.hidden = false;
               await loadArtists(data.token);
 await loadArtworks(data.token);
+await loadExhibitions(data.token);
+await loadNews(data.token);
+await loadMessages(data.token);
             } else {
               result.textContent = data.error || "Identifiants incorrects.";
             }
