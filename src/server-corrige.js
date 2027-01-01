@@ -311,6 +311,70 @@ app.get("/admin", (req, res) => {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
+      <style>
+:root {
+  --cia-blue: #123b67;
+  --cia-green: #16845b;
+  --cia-text: #203247;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 40px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #eaf2f8, #edf7f1);
+  color: var(--cia-text);
+}
+h2 {
+  background: linear-gradient(120deg, #0b2745, var(--cia-blue));
+  color: white;
+  padding: 22px;
+  border-radius: 16px;
+  max-width: 900px;
+  margin: 0 auto 22px;
+}
+form, #dashboard {
+  max-width: 900px;
+  margin: 18px auto;
+  background: white;
+  border: 1px solid #dce8ed;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(15,50,80,.07);
+}
+input, textarea, select {
+  width: 100%;
+  max-width: 100%;
+  padding: 13px;
+  margin: 7px 0;
+  border: 1px solid #cbd9e1;
+  border-radius: 10px;
+  font: inherit;
+}
+textarea { min-height: 100px; }
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin: 6px;
+  background: var(--cia-green);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #106c49; }
+#logout { background: var(--cia-blue); }
+h3 {
+  color: var(--cia-blue);
+  border-left: 5px solid var(--cia-green);
+  padding-left: 12px;
+}
+@media (max-width: 600px) {
+  body { padding: 14px 10px; }
+  form, #dashboard { padding: 15px; }
+  button { width: 100%; margin: 6px 0; }
+}
+</style>
       <title>Administration Galerie CIA</title>
     </head>
     <body>
